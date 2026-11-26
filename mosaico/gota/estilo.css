@@ -1,0 +1,314 @@
+/* Gota — visual da ilha de notificações.
+   A cor de destaque (borda/brilho) é injetada em tempo real a partir do ícone. */
+
+window.mosaico-gota,
+window.mosaico-gota > box {
+  background: transparent;
+  box-shadow: none;
+}
+
+.ilha {
+  background-color: rgba(9, 9, 12, 0.97);
+  color: #f5f5f7;
+  border-radius: 26px;            /* em tamanhos pequenos vira pílula sozinho */
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.45), 0 3px 10px rgba(0, 0, 0, 0.5);
+  font-family: "Inter", "Noto Sans", sans-serif;
+  transition: border-color 450ms ease, box-shadow 450ms ease;
+}
+
+.ilha .cartao {
+  padding: 14px 16px 11px 14px;
+}
+
+/* ---- avatar ---- */
+.ilha .avatar {
+  border-radius: 14px;
+}
+
+/* ---- textos ---- */
+.ilha .app {
+  font-size: 11px;
+  font-weight: 700;
+}
+.ilha .tempo,
+.ilha .ponto {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.36);
+}
+.ilha .titulo {
+  font-size: 14px;
+  font-weight: 700;
+  color: #ffffff;
+}
+.ilha .corpo {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.70);
+}
+.ilha .corpo link,
+.ilha .corpo a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+/* contador de notificações na fila */
+.ilha .fila,
+.ilha button.fila {
+  min-height: 0;
+  min-width: 0;
+  border: none;
+  box-shadow: none;
+  font-size: 10px;
+  font-weight: 800;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.10);
+  color: rgba(255, 255, 255, 0.85);
+}
+
+/* ---- botões ---- */
+.ilha button.fechar {
+  min-width: 20px;
+  min-height: 20px;
+  padding: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.10);
+  color: rgba(255, 255, 255, 0.8);
+  border: none;
+  box-shadow: none;
+  -gtk-icon-size: 12px;
+  transition: opacity 180ms ease, background 150ms ease;
+}
+.ilha button.fechar:hover {
+  background: rgba(255, 255, 255, 0.20);
+}
+
+.ilha button.acao {
+  min-height: 0;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: none;
+  box-shadow: none;
+  background: rgba(255, 255, 255, 0.09);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 650;
+  transition: background 150ms ease;
+}
+.ilha button.acao:hover {
+  background: rgba(255, 255, 255, 0.17);
+}
+.ilha button.acao.primaria {
+  background: rgba(255, 255, 255, 0.92);
+  color: #0b0b0e;
+}
+.ilha button.acao.primaria:hover {
+  background: #ffffff;
+}
+
+/* ---- progresso ---- */
+.ilha progressbar.progresso > trough {
+  min-height: 5px;
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.10);
+}
+.ilha progressbar.progresso > trough > progress {
+  min-height: 5px;
+  border-radius: 999px;
+}
+
+/* ---- crítica: brilho pulsante ---- */
+@keyframes pulso-critico {
+  from { box-shadow: 0 12px 34px rgba(255, 69, 58, 0.22), 0 0 0 1px rgba(255, 69, 58, 0.45); }
+  to   { box-shadow: 0 12px 40px rgba(255, 69, 58, 0.50), 0 0 0 1px rgba(255, 69, 58, 0.85); }
+}
+.ilha.critica {
+  animation: pulso-critico 1.1s ease-in-out infinite alternate;
+}
+
+/* ================================================================
+   Ícones de app (colorido / glifo sobre a cor da marca / letra)
+   ================================================================ */
+.icone-app {
+  border-radius: 28%;
+}
+.icone-app.colorido {
+  background-color: rgba(255, 255, 255, 0.06);
+}
+.icone-app.glifo image,
+.icone-app.letra label {
+  color: #ffffff;
+  -gtk-icon-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+.icone-app.avatar {
+  border-radius: 14px;
+}
+.avatar.foto {
+  border-radius: 14px;
+}
+.selo {
+  border-radius: 999px;
+  border: 2px solid rgb(9, 9, 12);   /* recorte que separa o selo da foto */
+}
+.selo.colorido {
+  background-color: rgb(30, 30, 36);
+}
+
+/* botões com ícone dentro das ações */
+.ilha button.acao buttoncontent > box {
+  border-spacing: 6px;
+}
+
+/* ================================================================
+   Central
+   ================================================================ */
+.painel-central {
+  border-color: rgba(255, 255, 255, 0.09);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55), 0 3px 10px rgba(0, 0, 0, 0.5);
+}
+.central {
+  padding: 16px 14px 14px 14px;
+}
+.central-titulo {
+  font-size: 20px;
+  font-weight: 800;
+  color: #ffffff;
+}
+.ilha button.chip {
+  min-height: 0;
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: none;
+  box-shadow: none;
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 12px;
+  font-weight: 650;
+}
+.ilha button.chip:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+.ilha button.chip:checked {
+  background: #8e7dff;
+  color: #0b0b0e;
+}
+.ilha button.chip:disabled {
+  opacity: 0.35;
+}
+.grupo {
+  background-color: rgba(255, 255, 255, 0.045);
+  border-radius: 18px;
+  padding: 10px 12px 10px 10px;
+}
+.grupo-nome {
+  font-size: 13px;
+  font-weight: 750;
+  color: #ffffff;
+}
+.item {
+  padding: 6px 2px 2px 4px;
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+}
+.item-titulo {
+  font-size: 13px;
+  font-weight: 650;
+  color: rgba(255, 255, 255, 0.95);
+}
+.ilha button.fechar.discreto {
+  background: transparent;
+  color: rgba(255, 255, 255, 0.35);
+}
+.ilha button.fechar.discreto:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.12);
+}
+.ilha button.link-mais {
+  min-height: 0;
+  padding: 2px 6px;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 12px;
+  font-weight: 600;
+}
+.ilha button.link-mais:hover {
+  color: #ffffff;
+}
+.vazio {
+  color: rgba(255, 255, 255, 0.4);
+  font-size: 13px;
+}
+.ilha scrollbar {
+  background: transparent;
+}
+
+/* ================================================================
+   Tema claro — ativado pela classe .claro na janela
+   ================================================================ */
+window.claro .ilha {
+  background-color: rgba(250, 250, 252, 0.97);
+  color: #1c1c1e;
+  border-color: rgba(0, 0, 0, 0.08);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.18), 0 3px 10px rgba(0, 0, 0, 0.10);
+}
+window.claro .ilha .tempo,
+window.claro .ilha .ponto { color: rgba(0, 0, 0, 0.45); }
+window.claro .ilha .titulo { color: #111114; }
+window.claro .ilha .corpo { color: rgba(0, 0, 0, 0.68); }
+
+window.claro .ilha .fila,
+window.claro .ilha button.fila {
+  background-color: rgba(0, 0, 0, 0.07);
+  color: rgba(0, 0, 0, 0.75);
+}
+window.claro .ilha button.fechar {
+  background: rgba(0, 0, 0, 0.07);
+  color: rgba(0, 0, 0, 0.70);
+}
+window.claro .ilha button.fechar:hover { background: rgba(0, 0, 0, 0.14); }
+
+window.claro .ilha button.acao {
+  background: rgba(0, 0, 0, 0.06);
+  color: #111114;
+}
+window.claro .ilha button.acao:hover { background: rgba(0, 0, 0, 0.12); }
+window.claro .ilha button.acao.primaria {
+  background: #111114;
+  color: #ffffff;
+}
+window.claro .ilha button.acao.primaria:hover { background: #000000; }
+
+window.claro .ilha progressbar.progresso > trough { background-color: rgba(0, 0, 0, 0.08); }
+
+window.claro .selo { border-color: #ffffff; }
+window.claro .selo.colorido { background-color: #ffffff; }
+window.claro .icone-app.colorido { background-color: rgba(0, 0, 0, 0.05); }
+
+/* central */
+window.claro .painel-central {
+  border-color: rgba(0, 0, 0, 0.08);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.22), 0 3px 10px rgba(0, 0, 0, 0.10);
+}
+window.claro .central-titulo { color: #111114; }
+window.claro .ilha button.chip {
+  background: rgba(0, 0, 0, 0.06);
+  color: rgba(0, 0, 0, 0.85);
+}
+window.claro .ilha button.chip:hover { background: rgba(0, 0, 0, 0.12); }
+window.claro .ilha button.chip:checked { background: #6f5cf0; color: #ffffff; }
+window.claro .grupo { background-color: rgba(0, 0, 0, 0.035); }
+window.claro .grupo-nome { color: #111114; }
+window.claro .item { border-top-color: rgba(0, 0, 0, 0.06); }
+window.claro .item-titulo { color: rgba(0, 0, 0, 0.90); }
+window.claro .ilha button.fechar.discreto {
+  background: transparent;
+  color: rgba(0, 0, 0, 0.35);
+}
+window.claro .ilha button.fechar.discreto:hover {
+  color: #000000;
+  background: rgba(0, 0, 0, 0.08);
+}
+window.claro .ilha button.link-mais { color: rgba(0, 0, 0, 0.50); }
+window.claro .ilha button.link-mais:hover { color: #000000; }
+window.claro .vazio { color: rgba(0, 0, 0, 0.40); }

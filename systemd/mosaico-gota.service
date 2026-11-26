@@ -1,0 +1,22 @@
+[Unit]
+Description=Mosaico Gota — ilha de notificações
+Documentation=file://%h/.local/share/mosaico/README.md
+PartOf=graphical-session.target
+After=graphical-session-pre.target plasma-kwin_wayland.service
+# Sobe antes do plasmashell para ficar com org.freedesktop.Notifications.
+# Se a Gota falhar, o Plasma assume normalmente (é só ordem, não dependência).
+Before=plasma-plasmashell.service
+
+[Service]
+Type=dbus
+BusName=org.freedesktop.Notifications
+Environment=PYTHONUNBUFFERED=1
+ExecStart=%h/.local/bin/mosaico gota
+Restart=on-failure
+RestartSec=2
+# O nome D-Bus é reservado em milissegundos; se algo travar, o plasmashell
+# não pode ficar esperando (antes eram 90 s de padrão e o login demorava).
+TimeoutStartSec=10
+
+[Install]
+WantedBy=graphical-session.target

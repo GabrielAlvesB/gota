@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Lançador do Mosaico — funciona via link simbólico em ~/.local/bin
+RAIZ="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
+export PYTHONPATH="$RAIZ${PYTHONPATH:+:$PYTHONPATH}"
+exec python3 -m mosaico "$@"
