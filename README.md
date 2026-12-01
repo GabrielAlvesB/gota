@@ -78,11 +78,13 @@ simplesmente não mostra os popups dele. Se a Gota falhar, o Plasma assume sozin
 ```toml
 [gota]
 margem_topo = 8        # px do topo da tela
-largura = 380          # largura da ilha expandida
+largura = 500          # largura da ilha expandida
 tempo_padrao = 5000    # ms na tela (textos longos ganham um pouco mais)
 tempo_maximo = 10000
-max_linhas = 3         # linhas do corpo antes do "…"
-pausar_no_mouse = true
+max_linhas = 2         # linhas do corpo antes do "…"
+max_caracteres = 120   # acima disso resume; "Ver mais" mostra o resto
+pausar_no_mouse = true  # mouse em cima congela o tempo
+fechar_ao_sair = true   # passou o mouse e saiu: fecha na hora
 ```
 
 ## Estrutura

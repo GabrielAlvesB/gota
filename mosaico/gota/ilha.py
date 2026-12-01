@@ -23,12 +23,13 @@ except (ValueError, ImportError):
 
 from . import util, visual  # noqa: E402
 from .marcas import Identidade, Visual  # noqa: E402
-from .notificacao import CRITICA, Notificacao, limpar_markup  # noqa: E402
+from .notificacao import CRITICA, Notificacao, limpar_markup, texto_puro  # noqa: E402
 
 # Motivos de fechamento (especificação freedesktop)
 EXPIRADA, DISPENSADA, FECHADA_PELO_APP = 1, 2, 3
 
 PILULA = (38.0, 10.0)   # tamanho da gota antes de nascer / depois de sumir
+ALTURA_MAX_CORPO = 260  # px do corpo expandido; passou disso, rola
 SOMBRA = 46             # espaço lateral para o brilho não ser cortado
 ALTURA_JANELA = 360
 SILENCIO_SEG = 3600
@@ -198,6 +199,12 @@ class Cartao(Gtk.Box):
         cab.append(self.lbl_tempo)
         cab.append(Gtk.Box(hexpand=True))
 
+        # "Ver mais" fica no cabeçalho para não ocupar uma linha a mais
+        self.btn_mais = Gtk.Button(label="Ver mais", valign=Gtk.Align.CENTER, visible=False)
+        self.btn_mais.add_css_class("mais")
+        self.btn_mais.connect("clicked", lambda *_: self._alternar_expandido())
+        cab.append(self.btn_mais)
+
         self.btn_fila = Gtk.Button(visible=False, valign=Gtk.Align.CENTER,
                                    tooltip_text="Ver todas na central")
         self.btn_fila.add_css_class("fila")
@@ -220,7 +227,12 @@ class Cartao(Gtk.Box):
         textos.append(self.lbl_titulo)
         self.lbl_corpo = self._rotulo("corpo", gota.cfg.max_linhas)
         self.lbl_corpo.set_use_markup(True)
-        textos.append(self.lbl_corpo)
+        # Corpo expandido rola dentro da ilha em vez de crescer sem limite.
+        self.rolagem_corpo = Gtk.ScrolledWindow(
+            hscrollbar_policy=Gtk.PolicyType.NEVER, vscrollbar_policy=Gtk.PolicyType.NEVER,
+            propagate_natural_height=True, child=self.lbl_corpo)
+        textos.append(self.rolagem_corpo)
+        self.expandido = False
 
         self.progresso = Gtk.ProgressBar(visible=False, margin_top=2)
         self.progresso.add_css_class("progresso")
@@ -257,10 +269,10 @@ class Cartao(Gtk.Box):
             tempo += f" · via {n.identidade.via}"
         self.lbl_tempo.set_label(tempo)
 
-        self.lbl_titulo.set_label(n.resumo)
+        self.lbl_titulo.set_label(" ".join(n.resumo.split()))
         self.lbl_titulo.set_visible(bool(n.resumo))
-        self.lbl_corpo.set_markup(limpar_markup(n.corpo))
-        self.lbl_corpo.set_visible(bool(n.corpo.strip()))
+        self._preencher_corpo()
+        self.rolagem_corpo.set_visible(bool(n.corpo.strip()))
 
         self.progresso.set_visible(n.valor is not None)
         if n.valor is not None:
@@ -272,6 +284,36 @@ class Cartao(Gtk.Box):
             self.moldura_avatar.append(visual.avatar(n.identidade, n.textura, 44, n.acento))
         self._montar_acoes(n)
         self.mosaico.queue_draw()
+
+    def _preencher_corpo(self):
+        cfg = self.gota.cfg
+        curto, cortado = resumir(texto_puro(limpar_markup(self.n.corpo)), cfg.max_caracteres, cfg.max_linhas)
+        self.btn_mais.set_visible(cortado)
+        if self.expandido and cortado:
+            self.lbl_corpo.set_lines(-1)
+            self.lbl_corpo.set_markup(limpar_markup(self.n.corpo))
+        elif cortado:
+            self.lbl_corpo.set_lines(cfg.max_linhas)
+            self.lbl_corpo.set_markup(GLib.markup_escape_text(curto))
+        else:
+            self.lbl_corpo.set_lines(cfg.max_linhas)
+            self.lbl_corpo.set_markup(limpar_markup(self.n.corpo))
+
+    def _alternar_expandido(self):
+        self.expandido = not self.expandido
+        self.btn_mais.set_label("Ver menos" if self.expandido else "Ver mais")
+        largura = self.lbl_corpo.get_width()
+        self._preencher_corpo()
+        if self.expandido:
+            _, natural, _, _ = self.lbl_corpo.measure(Gtk.Orientation.VERTICAL, max(1, largura))
+            self.rolagem_corpo.set_max_content_height(ALTURA_MAX_CORPO)
+            self.rolagem_corpo.set_min_content_height(min(natural, ALTURA_MAX_CORPO))
+            self.rolagem_corpo.set_vscrollbar_policy(Gtk.PolicyType.AUTOMATIC)
+        else:
+            self.rolagem_corpo.set_vscrollbar_policy(Gtk.PolicyType.NEVER)
+            self.rolagem_corpo.set_min_content_height(-1)
+            self.rolagem_corpo.get_vadjustment().set_value(0)
+        self.gota.redimensionar()
 
     def _montar_acoes(self, n):
         while (f := self.acoes.get_first_child()) is not None:
@@ -356,6 +398,8 @@ class Gota:
         self._decorrido = 0.0
         self._ultimo_tick = 0.0
         self._mouse_dentro = False
+        self._vista: int | None = None   # id da notificação que o mouse já visitou
+        self._timer_saida = 0
 
         self.largura_janela = cfg.largura + 2 * SOMBRA
         self._carregar_css()
@@ -569,6 +613,8 @@ class Gota:
                              self._remover_cartao, anterior)
 
         self._aplicar_acento(n)
+        self._cancelar_saida()
+        self._vista = n.id if self._mouse_dentro else None
         alvo_h = self.ilha.altura_natural(self.cartao)
 
         if not self.win.get_visible() or self.mola.fase == "fechar":
@@ -579,6 +625,10 @@ class Gota:
         else:
             self.mola.ir(self.cfg.largura, alvo_h, "trocar")
         self._iniciar_timer()
+
+    def redimensionar(self):
+        if self.cartao:
+            self.mola.ir(self.cfg.largura, self.ilha.altura_natural(self.cartao), "trocar")
 
     def _remover_cartao(self, cartao):
         if cartao is not self.cartao and cartao.get_parent() is self.ilha.pilha:
@@ -655,6 +705,25 @@ class Gota:
         self._mouse_dentro = dentro
         if self.cartao:
             self.cartao.mostrar_controles(dentro)
+        if dentro:
+            self._cancelar_saida()
+            if self.atual:
+                self._vista = self.atual.id
+        elif (self.cfg.fechar_ao_sair and self.atual and self._vista == self.atual.id
+              and self.duracao(self.atual) > 0):   # críticas/fixas não fecham sozinhas
+            # pequena folga: se o mouse voltar logo, não fecha
+            self._timer_saida = GLib.timeout_add(350, self._saiu, self.atual.id)
+
+    def _saiu(self, id_):
+        self._timer_saida = 0
+        if not self._mouse_dentro:
+            self.fechar(id_, DISPENSADA)
+        return False
+
+    def _cancelar_saida(self):
+        if self._timer_saida:
+            GLib.source_remove(self._timer_saida)
+            self._timer_saida = 0
 
     def _clique(self, gesto, _n, x, y):
         if self.atual is None:
@@ -696,6 +765,18 @@ class Gota:
 # ======================================================================
 #  utilitários
 # ======================================================================
+
+def resumir(texto: str, max_caracteres: int, max_linhas: int) -> tuple[str, bool]:
+    """Prévia curta do corpo: junta parágrafos e corta em palavra. → (texto, cortado)"""
+    linhas = [l.strip() for l in texto.splitlines() if l.strip()]
+    junto = " ".join(" ".join(linhas).split())
+    cortado = len(junto) > max_caracteres or len(linhas) > max_linhas
+    if len(junto) > max_caracteres:
+        junto = junto[:max_caracteres].rsplit(" ", 1)[0].rstrip(" ,.;:-") or junto[:max_caracteres]
+    if cortado:
+        junto += "…"
+    return junto, cortado
+
 
 def _gicon(nome):
     from gi.repository import Gio

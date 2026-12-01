@@ -4,7 +4,7 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Gdk", "4.0")
-from gi.repository import Gdk, Gtk  # noqa: E402
+from gi.repository import Gdk, Graphene, Gsk, Gtk  # noqa: E402
 
 from .marcas import Identidade  # noqa: E402
 
@@ -59,6 +59,31 @@ def icone_app(ident: Identidade | None, tamanho: int, acento=(0.6, 0.5, 1.0)) ->
     return caixa
 
 
+class FotoQuadrada(Gtk.Widget):
+    """Foto em tamanho fixo, cortada para preencher (Gtk.Picture pede o tamanho original)."""
+    __gtype_name__ = "MosaicoFotoQuadrada"
+
+    def __init__(self, textura: Gdk.Texture, tamanho: int):
+        super().__init__()
+        self.textura = textura
+        self.tamanho = tamanho
+
+    def do_measure(self, orientation, for_size):
+        return self.tamanho, self.tamanho, -1, -1
+
+    def do_snapshot(self, snapshot):
+        w, h = self.get_width(), self.get_height()
+        tw, th = self.textura.get_width(), self.textura.get_height()
+        if not (w and h and tw and th):
+            return
+        escala = max(w / tw, h / th)
+        dw, dh = tw * escala, th * escala
+        snapshot.push_clip(Graphene.Rect().init(0, 0, w, h))
+        snapshot.append_scaled_texture(self.textura, Gsk.ScalingFilter.TRILINEAR,
+                                       Graphene.Rect().init((w - dw) / 2, (h - dh) / 2, dw, dh))
+        snapshot.pop()
+
+
 def avatar(ident: Identidade | None, textura: Gdk.Texture | None, tamanho: int, acento) -> Gtk.Widget:
     """Foto (se houver) com o ícone do app como selo; senão, o ícone do app grande."""
     if textura is None:
@@ -72,8 +97,7 @@ def avatar(ident: Identidade | None, textura: Gdk.Texture | None, tamanho: int, 
     foto_caixa.set_overflow(Gtk.Overflow.HIDDEN)
     foto_caixa.add_css_class("avatar")
     foto_caixa.add_css_class("foto")
-    foto = Gtk.Picture(paintable=textura, content_fit=Gtk.ContentFit.COVER, can_shrink=True)
-    foto.set_size_request(tamanho, tamanho)
+    foto = FotoQuadrada(textura, tamanho)
     foto_caixa.append(foto)
     sobre.set_child(foto_caixa)
     if ident is not None:

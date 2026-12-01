@@ -80,14 +80,18 @@ def texto_puro(texto: str) -> str:
 
 
 _PALAVRAS_CODIGO = re.compile(
-    r"c[óo]digo|code|verifica|autentica|confirma|otp|pin|token|senha|password|2fa|login|acesso|seguran", re.I)
-_CODIGO = re.compile(r"(?<![\d.,R$€])\b([A-Z]-)?(\d{3}[ -]\d{3}|\d{4,8})\b(?![.,]\d)")
+    r"\b(?:c[óo]digos?|codes?|otp|pin|token|senha|password|2fa|login)\b"
+    r"|\b(?:verifica|autentica|confirma|seguran)", re.I)
+_CODIGO = re.compile(r"(?<![\d.,R$€-])\b([A-Z]-)?(\d{3}[ -]\d{3}|\d{4,8})\b(?![.,-]\d)")
+# Telefones: "+55 48 8408-8661", "(48) 98408-8661", "48 98408-8661"
+_TELEFONE = re.compile(r"\+\d[\d\s().-]{7,}\d|\(?\b\d{2}\)?\s?9?\d{4}-\d{4}\b")
 _LINK = re.compile(r"https?://[^\s<>\"']+")
 
 
 def extrair_codigo(texto: str) -> str | None:
     if not _PALAVRAS_CODIGO.search(texto):
         return None
+    texto = _TELEFONE.sub(" ", texto)
     for m in _CODIGO.finditer(texto):
         bruto = m.group(2)
         if re.fullmatch(r"(19|20)\d{2}", bruto):  # parece ano

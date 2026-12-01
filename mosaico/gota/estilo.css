@@ -45,6 +45,22 @@ window.mosaico-gota > box {
   font-size: 13px;
   color: rgba(255, 255, 255, 0.70);
 }
+/* "Ver mais" / "Ver menos" das mensagens longas */
+.ilha button.mais {
+  min-height: 0;
+  min-width: 0;
+  padding: 1px 4px;
+  border: none;
+  box-shadow: none;
+  background: none;
+  font-size: 11px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.55);
+}
+.ilha button.mais:hover { color: #ffffff; }
+window.claro .ilha button.mais { color: rgba(0, 0, 0, 0.5); }
+window.claro .ilha button.mais:hover { color: #000000; }
+
 .ilha .corpo link,
 .ilha .corpo a {
   color: inherit;
